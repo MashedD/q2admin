@@ -18,10 +18,10 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 
-#ifdef _WIN32
-  #define DLLNAME ("gamex86.real.dll")
-#elif defined(_WIN64)
+#ifdef _WIN64 /* _WIN32 is defined there too */
   #define DLLNAME ("gamex86_64.real.dll")
+#elif defined(_WIN32)
+  #define DLLNAME ("gamex86.real.dll")
 #else /*_WIN32 */
   #ifdef __x86_64__
     #define DLLNAME ("gamex86_64.real.so")
@@ -39,7 +39,9 @@
   #include <windows.h>
   #include <ws2tcpip.h>
   #define in_addr_t uint32_t
-  #define EVP_DigestInit_ex2    EVP_DigestInit_ex
+  #ifndef _WIN64 /* the OpenSSL in deps/win32 is too old to have it */
+    #define EVP_DigestInit_ex2  EVP_DigestInit_ex
+  #endif
 #else
   #include <dlfcn.h>
   #include <unistd.h>
@@ -125,7 +127,7 @@
     #define q_offsetof(t, m)    ((size_t)&((t *)0)->m)
   #endif
 
-  #ifdef _WIN32
+  #if defined(_WIN32) && !defined(_WIN64) /* only exists for 32-bit x86 */
     #define q_gameabi           __attribute__((callee_pop_aggregate_return(0)))
   #else
     #define q_gameabi

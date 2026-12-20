@@ -6,6 +6,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-20
+
+First release of this fork.
+
 ### Added
 
 - 64-bit Windows builds, with `make CONFIG_WIN64=1`.
@@ -21,5 +25,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- MVD recordings no longer stop after a few seconds: q2admin kicked the dummy
+  client that Q2PRO records through.
 - A server without a `q2admin.cfg` no longer crashes on the first map:
   `spawnentities_internal_enable` is off by default in the code again.

@@ -93,10 +93,11 @@ jobs:
         run: .ci/build-win64-deps.sh
       - name: Build
         run: make -j"$(nproc)" ${{ matrix.flag }} BUILDDIR=build-windows
-      - name: Check the exported entry point
+      - name: Check the exported entry points
         run: |
           ${{ matrix.host }}-objdump -p build-windows/game*.dll > exports.txt
           grep -w GetGameAPI exports.txt
+          grep -w GetGameAPIEx exports.txt
       - uses: actions/upload-artifact@v7
         with:
           name: q2admin-${{ matrix.arch }}

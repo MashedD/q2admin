@@ -30,6 +30,13 @@
 
 -include .config
 
+# The 64-bit Windows build is the 32-bit one with another compiler and
+# libraries. .ci/build-win64-deps.sh builds those, as deps/ has none for it.
+ifdef CONFIG_WIN64
+    CONFIG_WINDOWS := 1
+    WIN64_DEPS ?= deps/win64
+endif
+
 ifndef CPU
     CPU := $(shell uname -m | sed -e s/i.86/i386/ -e s/amd64/x86_64/ -e s/sun4u/sparc64/ -e s/aarch64/arm64/ -e s/armv7l/arm/ -e s/sa110/arm/ -e s/alpha/axp/)
 endif
@@ -129,6 +136,20 @@ ifdef CONFIG_WINDOWS
     # Vista or later, for inet_pton()/inet_ntop() from ws2tcpip.h. MinGW
     # otherwise targets XP and leaves them undeclared.
     CFLAGS = -Wall -O3 -fno-strict-aliasing -g -MMD -DCURL_STATICLIB -D_WIN32_WINNT=0x0600 $(INCLUDES)
+ifdef CONFIG_WIN64
+    CC = x86_64-w64-mingw32-gcc
+    STRIP = x86_64-w64-mingw32-strip
+    WINDRES = x86_64-w64-mingw32-windres
+    OBJCOPY = x86_64-w64-mingw32-objcopy
+    # sqlite3.h is the same for every platform, and the library isn't used.
+    INCLUDES = -I$(WIN64_DEPS)/include -Ideps/x86_64/sqlite/include
+    CFLAGS += -Wno-deprecated-declarations
+    LIBS =  $(WIN64_DEPS)/lib/libcurl.a \
+            $(WIN64_DEPS)/lib/libcrypto.a \
+            -static -static-libgcc \
+            -lws2_32 -lcrypt32 -lbcrypt -lsecur32 -liphlpapi -ladvapi32 \
+            -lgdi32 -luser32 -lpthread
+endif
 else
     # No -w here. It used to sit at the end of this line, where it cancelled
     # the -Wall set above and hid every warning in the build - including the
@@ -213,7 +234,14 @@ OBJS :=     g_admin.o \
 
 ifdef CONFIG_WINDOWS
     EXT ?= dll
+ifdef CONFIG_WIN64
+    CPU := x86_64
+    # Not build-x86_64, which is the Linux build's.
+    BUILDDIR ?= build-win64
+    RELEASEDIR ?= release-win64
+else
     CPU := x86
+endif
     TARGET ?= game$(CPU)-q2admin-r$(VER).$(EXT)
     OBJS += q2admin.o
 else

@@ -63,23 +63,43 @@ jobs:
 
   windows:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: win32
+            host: i686-w64-mingw32
+            packages: gcc-mingw-w64-i686 binutils-mingw-w64-i686
+            flag: CONFIG_WINDOWS=1
+          - arch: win64
+            host: x86_64-w64-mingw32
+            packages: gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64
+            flag: CONFIG_WIN64=1
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Install dependencies
         timeout-minutes: 10
-        run: .ci/apt-install.sh make gcc-mingw-w64-i686 binutils-mingw-w64-i686
+        run: .ci/apt-install.sh make ${{ matrix.packages }}
+      - uses: actions/cache@v6
+        if: matrix.arch == 'win64'
+        with:
+          path: deps/win64
+          key: win64-deps-${{ hashFiles('.ci/build-win64-deps.sh') }}
+      - name: Build the 64-bit libraries
+        if: matrix.arch == 'win64'
+        run: .ci/build-win64-deps.sh
       - name: Build
-        run: make -j"$(nproc)" CONFIG_WINDOWS=1
+        run: make -j"$(nproc)" ${{ matrix.flag }} BUILDDIR=build-windows
       - name: Check the exported entry point
         run: |
-          i686-w64-mingw32-objdump -p build-x86/game*.dll > exports.txt
+          ${{ matrix.host }}-objdump -p build-windows/game*.dll > exports.txt
           grep -w GetGameAPI exports.txt
       - uses: actions/upload-artifact@v7
         with:
-          name: q2admin-win32
-          path: build-x86/game*.dll
+          name: q2admin-${{ matrix.arch }}
+          path: build-windows/game*.dll
           if-no-files-found: error
           retention-days: 30

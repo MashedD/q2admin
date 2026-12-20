@@ -1772,6 +1772,8 @@ Makefile.
 | `CPU` | Target architecture, used for the output name, the build directory and to pick the bundled libraries. Detected with `uname -m` by default. |
 | `SHARED_DEPS=1` | Link against the system's shared libraries instead of the bundled ones (see [Dependencies](#dependencies)). |
 | `CONFIG_WINDOWS=1` | Cross-compile a 32-bit Windows DLL with MinGW. |
+| `CONFIG_WIN64=1` | Cross-compile a 64-bit Windows DLL with MinGW (see [Windows](#windows)). |
+| `WIN64_DEPS` | Where the libraries for `CONFIG_WIN64=1` are. Defaults to `deps/win64`. |
 | `CONFIG_MACOS=1` | Add the macOS system frameworks needed at link time. |
 | `CC`, `CFLAGS`, `LDFLAGS`, `LIBS` | Standard toolchain overrides. |
 | `BUILDDIR` | Where build output goes. Defaults to `build-<cpu>`. |
@@ -1780,7 +1782,8 @@ Makefile.
 The source code is in [`src/`](src/). Everything the build produces (object
 files, dependency files and the finished library) goes in a separate
 directory for each architecture: `build-<cpu>`, for example `build-x86_64`
-on 64-bit Linux or `build-x86` for the Windows DLL. Builds for different
+on 64-bit Linux, `build-x86` for the 32-bit Windows DLL or `build-win64` for the
+64-bit one. Builds for different
 architectures don't mix, and the source tree stays clean.
 
 Useful targets:
@@ -1840,8 +1843,9 @@ itself, instead of adding to them.
 
 Windows builds are cross-compiled with MinGW-w64, either from Linux (for
 example the `mingw-w64` package on Debian and Ubuntu) or from MSYS2 on
-Windows. The output is a 32-bit `gamex86.dll`, which matches 32-bit Windows
-Quake 2 servers. The libraries it needs are bundled in `deps/win32`.
+Windows. Servers need a DLL of their own architecture.
+
+For a 32-bit `gamex86.dll`, the libraries are bundled in `deps/win32`:
 
 ```sh
 make CONFIG_WINDOWS=1
@@ -1851,6 +1855,19 @@ or put `CONFIG_WINDOWS=1` in `.config` and run `make`. The
 [`.config-win32mingw`](.config-win32mingw) file is an example of a fuller
 Windows `.config` that links against your own MinGW libraries instead of the
 bundled ones.
+
+For a 64-bit `gamex86_64.dll`, first let a script download OpenSSL and curl and
+build them into `deps/win64`. It needs perl and curl, takes a few minutes and is
+only needed once:
+
+```sh
+.ci/build-win64-deps.sh
+make CONFIG_WIN64=1
+```
+
+The 64-bit DLL makes HTTPS requests with Windows' own TLS, so with
+`http_verifyssl` it checks certificates against the Windows certificate store
+and ignores `http_cacert_path`.
 
 ### macOS
 
@@ -1894,12 +1911,12 @@ it, and the example configs for each platform:
 | `q2admin-<version>-linux-x86_64.tar.gz` | `gamex86_64.so` |
 | `q2admin-<version>-linux-arm64.tar.gz` | `gameaarch64.so` |
 | `q2admin-<version>-win32.zip` | `gamex86.dll` |
+| `q2admin-<version>-win64.zip` | `gamex86_64.dll` |
 
 The Linux libraries need glibc 2.35 or newer. The x86_64 one needs nothing else.
 The ARM64 one also uses the system's libcurl (OpenSSL flavour) and OpenSSL 3: on
-Debian and Ubuntu, install `libcurl4` and `libssl3`. There is no 64-bit Windows
-build. When updating, don't unpack the example configs over your
-own. `SHA256SUMS` lists the checksums.
+Debian and Ubuntu, install `libcurl4` and `libssl3`. The Windows ones need
+nothing else. When updating, don't unpack the example configs over your own. `SHA256SUMS` lists the checksums.
 
 To publish a release:
 

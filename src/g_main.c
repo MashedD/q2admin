@@ -1043,3 +1043,26 @@ q_exported game_export_t *GetGameAPI(game_import_t *import) {
 
     return &ge;
 }
+
+/**
+ * Q2PRO's extended game API. The server looks for this entry point in the
+ * library it loaded, which is us, right after GetGameAPI() returned. Hand the
+ * call to the q2mod unchanged, so that it gets the server's extensions and the
+ * server gets the mod's extended exports. NULL tells the server there are none,
+ * the same as a library without this function.
+ *
+ * Neither structure is looked at here, so their layout doesn't matter.
+ */
+q_exported const void *GetGameAPIEx(const void *import) {
+    const void *(*getapi)(const void *);
+
+    if (!dllloaded) {
+        return NULL;
+    }
+#if defined(_WIN32) || defined(_WIN64)
+    getapi = (const void *(*)(const void *)) GetProcAddress(hdll, "GetGameAPIEx");
+#else
+    getapi = (const void *(*)(const void *)) dlsym(hdll, "GetGameAPIEx");
+#endif
+    return getapi ? getapi(import) : NULL;
+}

@@ -6,6 +6,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- The mod gets Q2PRO's extended game API (`GetGameAPIEx`), which OpenTDM's lag
+  compensation needs.
+
 ## [1.0.0] - 2026-12-20
 
 First release of this fork.

@@ -1,0 +1,105 @@
+name: release
+
+# Pushing a vMAJOR.MINOR.PATCH tag builds q2admin and publishes a release with
+# notes from CHANGELOG.md. A tag with a suffix, such as v1.0.0-rc.1, makes a
+# pre-release. Running this workflow by hand builds the archives and keeps them
+# as workflow artifacts, without publishing anything, as does a pull request
+# that changes the build or packaging.
+
+on:
+  push:
+    tags: ['v[0-9]*']
+  pull_request:
+    paths:
+      - .ci/**
+      - .github/workflows/release.yml
+      - Makefile
+      - deps/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Built on the oldest supported Ubuntu, so that the Linux libraries need
+    # only glibc 2.35. Everything else is linked in, except on ARM: the
+    # libraries in deps/arm64 are for macOS, so that build uses the system's.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            packages: gcc
+            library: gamex86_64.so
+          - name: linux-arm64
+            os: ubuntu-22.04-arm
+            packages: gcc libcurl4-openssl-dev libssl-dev libsqlite3-dev zlib1g-dev
+            library: gameaarch64.so
+            flags: SHARED_DEPS=1
+          - name: win32
+            os: ubuntu-24.04
+            packages: gcc-mingw-w64-i686 binutils-mingw-w64-i686 zip
+            library: gamex86.dll
+            flags: CONFIG_WINDOWS=1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install dependencies
+        timeout-minutes: 10
+        run: .ci/apt-install.sh make ${{ matrix.packages }}
+      - name: Build and pack
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          # Fail here rather than when a server loads the library.
+          LDFLAGS: -shared -Wl,--no-undefined
+        run: |
+          # q2admin puts an "r" before its version, so leave out the "v".
+          ver=${TAG#v}
+          ver=${ver:-$(git rev-list --count HEAD)-$(git rev-parse --short HEAD)}
+          set -- ${{ matrix.flags }} VER="$ver" TARGET=${{ matrix.library }} \
+              RELEASEDIR=dist RELEASENAME="q2admin-$ver-${{ matrix.name }}"
+          make -j"$(nproc)" "$@"
+          make strip "$@"
+          make release "$@"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: dist/q2admin-*
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check that the tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Write release notes
+        run: python3 .ci/release-notes.py "$GITHUB_REF_NAME" > notes.md
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Write checksums
+        run: cd dist && sha256sum -- * > SHA256SUMS
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_REF_NAME" in
+          *-*) prerelease=--prerelease ;;
+          *) prerelease= ;;
+          esac
+          # shellcheck disable=SC2086
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md $prerelease

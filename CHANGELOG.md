@@ -1,0 +1,23 @@
+# Changelog
+
+Changes in this fork of [packetflinger/q2admin](https://github.com/packetflinger/q2admin).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
+versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- GitHub Actions builds and tests every change for Linux (x86_64, ARM64) and
+  32-bit Windows, and publishes a release for every `v*` tag.
+
+### Changed
+
+- Merged `upstream/main` up to 2026-12-14. Sources moved to `src/` and the
+  example configs to `config/`. The default vote command is `qvote` instead of
+  `vote`. Compare your `q2admin.cfg` with the new example before updating.
+
+### Fixed
+
+- A server without a `q2admin.cfg` no longer crashes on the first map:
+  `spawnentities_internal_enable` is off by default in the code again.

@@ -1,0 +1,85 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its older, unfinished run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck .ci/*.sh
+
+  linux:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        cc: [gcc, clang]
+    env:
+      CC: ${{ matrix.cc }}
+      # A shared library may link with symbols missing and then fail to load.
+      LDFLAGS: -shared -Wl,--no-undefined
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install dependencies
+        timeout-minutes: 10
+        run: >-
+          .ci/apt-install.sh make ${{ matrix.cc }}
+          libcurl4-openssl-dev libssl-dev libsqlite3-dev zlib1g-dev
+      # The libraries in deps/arm64 are for macOS, so ARM has only the second
+      # build.
+      - name: Build and test with the bundled libraries
+        if: runner.arch == 'X64'
+        run: |
+          make -j"$(nproc)"
+          make -j"$(nproc)" test
+      - name: Build and test with the system's libraries
+        run: |
+          make -j"$(nproc)" SHARED_DEPS=1 BUILDDIR=build-shared
+          make -j"$(nproc)" SHARED_DEPS=1 BUILDDIR=build-shared test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: q2admin-linux-${{ runner.arch }}-${{ matrix.cc }}
+          path: build-*/game*.so
+          if-no-files-found: error
+          retention-days: 30
+
+  windows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install dependencies
+        timeout-minutes: 10
+        run: .ci/apt-install.sh make gcc-mingw-w64-i686 binutils-mingw-w64-i686
+      - name: Build
+        run: make -j"$(nproc)" CONFIG_WINDOWS=1
+      - name: Check the exported entry point
+        run: |
+          i686-w64-mingw32-objdump -p build-x86/game*.dll > exports.txt
+          grep -w GetGameAPI exports.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: q2admin-win32
+          path: build-x86/game*.dll
+          if-no-files-found: error
+          retention-days: 30

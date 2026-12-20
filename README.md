@@ -15,6 +15,7 @@ modified.
 - [Configuration reference](#configuration-reference)
 - [Commands](#commands)
 - [Compiling](#compiling)
+- [Releases](#releases)
 - [Dependencies](#dependencies)
 
 
@@ -74,7 +75,8 @@ mod's code.
 ## Installation
 
 1. **Build or download** the q2admin library for your platform (see
-   [Compiling](#compiling)). The server, q2admin and the mod must all use the
+   [Compiling](#compiling) or the
+   [releases page](https://github.com/MashedD/q2admin/releases)). The server, q2admin and the mod must all use the
    same architecture: a 64-bit server needs a 64-bit q2admin and a 64-bit mod.
    Many old mods only exist as 32-bit binaries, so the mod you want to run
    often decides the architecture.
@@ -1815,8 +1817,9 @@ make
 make strip      # optional, makes the file smaller
 ```
 
-On `x86_64` and `arm64`, every library is bundled, so only a compiler is
-needed. The `i386` and `arm` bundles don't include SQLite. On those
+On `x86_64` Linux and `arm64` macOS, every library is bundled, so only a
+compiler is needed. The `arm64` bundle is for macOS only: on 64-bit ARM Linux,
+build with `SHARED_DEPS=1`. The `i386` and `arm` bundles don't include SQLite. On those
 architectures, either add `deps/<cpu>/sqlite/` yourself or build with
 `SHARED_DEPS=1`.
 
@@ -1881,6 +1884,33 @@ option is explained in the files themselves and in the
 [README](config/README.md) lists each file and how to use them.
 
 
+## Releases
+
+Releases have an archive with the library, already named as the engine expects
+it, and the example configs for each platform:
+
+| Archive | Library |
+| --- | --- |
+| `q2admin-<version>-linux-x86_64.tar.gz` | `gamex86_64.so` |
+| `q2admin-<version>-linux-arm64.tar.gz` | `gameaarch64.so` |
+| `q2admin-<version>-win32.zip` | `gamex86.dll` |
+
+The Linux libraries need glibc 2.35 or newer. The x86_64 one needs nothing else.
+The ARM64 one also uses the system's libcurl (OpenSSL flavour) and OpenSSL 3: on
+Debian and Ubuntu, install `libcurl4` and `libssl3`. There is no 64-bit Windows
+build. When updating, don't unpack the example configs over your
+own. `SHA256SUMS` lists the checksums.
+
+To publish a release:
+
+1. Add the changes under a new `## [x.y.z] - YYYY-MM-DD` heading in
+   `CHANGELOG.md` and merge it to `main`.
+2. Tag and push: `git tag vx.y.z && git push origin vx.y.z`.
+
+The `release` workflow builds the archives and publishes them with the notes
+from `CHANGELOG.md`. A tag such as `v1.0.0-rc.1` makes a pre-release.
+
+
 ## Dependencies
 
 | Library | Used for |
@@ -1895,7 +1925,7 @@ option is explained in the files themselves and in the
 **All dependencies are pre-built and included in the repository** under
 [`deps/`](deps/), one folder per architecture (`x86_64`, `i386`, `arm64`,
 `arm`, `win32`). Each folder's `versions` file lists the exact library
-versions. The `i386` and `arm` folders don't include SQLite yet. By default they're **statically linked** into the q2admin library,
+versions. The `arm64` libraries are for macOS, not Linux. The `i386` and `arm` folders don't include SQLite yet. By default they're **statically linked** into the q2admin library,
 so the server you install it on doesn't need any of them installed. It works
 on minimal containers and older distributions alike.
 

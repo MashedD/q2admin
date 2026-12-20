@@ -198,7 +198,7 @@ int skinChangeFloodProtectSec           = 2;
 int skinChangeFloodProtectSilence       = 10;
 char skincrashmsg[256];
 bool spawnentities_enable               = true;
-bool spawnentities_internal_enable      = true;
+bool spawnentities_internal_enable      = false;
 int speedbot_check_type                 = 3;
 int startup_attempts                    = 3;  // q2startNN sends before giving up, see startupAttemptsUsed()
 char timescaleuserdisplay[256];

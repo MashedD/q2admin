@@ -8,8 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- GitHub Actions builds and tests every change for Linux (x86_64, ARM64) and
-  32-bit Windows, and publishes a release for every `v*` tag.
+- 64-bit Windows builds, with `make CONFIG_WIN64=1`.
+- GitHub Actions builds every change for Linux (x86_64, ARM64) and Windows
+  (32-bit, 64-bit), runs the tests on Linux, and publishes a release for every
+  `v*` tag.
 
 ### Changed
 

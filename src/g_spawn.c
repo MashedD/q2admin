@@ -566,14 +566,14 @@ void spawnDelRun(int startarg, edict_t *ent, int client) {
  */
 void linkentity_internal(edict_t *ent) {
     if (spawnentities_internal_enable && spawnentities_enable) {
-        if (checkDisabledEntities(*((char **) ((unsigned long) ent + entity_classname_offset)))) {
-            char **classnameptr = ((char **) ((unsigned long) ent + entity_classname_offset));
+        if (checkDisabledEntities(*((char **) ((byte *) ent + entity_classname_offset)))) {
+            char **classnameptr = ((char **) ((byte *) ent + entity_classname_offset));
             *classnameptr = NULL;
             ent->inuse = false;
             return;
         }
     }
-    logEvent(LT_ENTITYCREATE, 0, NULL, *((char **) ((unsigned long) ent + entity_classname_offset)), 0, 0.0, false);
+    logEvent(LT_ENTITYCREATE, 0, NULL, *((char **) ((byte *) ent + entity_classname_offset)), 0, 0.0, false);
     gi.linkentity(ent);
 }
 
@@ -601,6 +601,6 @@ void linkentity_internal(edict_t *ent) {
  * it unlinks an entity.
  */
 void unlinkentity_internal(edict_t *ent) {
-    logEvent(LT_ENTITYDELETE, 0, NULL, *((char **) ((unsigned long) ent + entity_classname_offset)), 0, 0.0, false);
+    logEvent(LT_ENTITYDELETE, 0, NULL, *((char **) ((byte *) ent + entity_classname_offset)), 0, 0.0, false);
     gi.unlinkentity(ent);
 }
